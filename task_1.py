@@ -1,4 +1,9 @@
 from abc import ABC, abstractmethod
+from typing import Final
+
+from src.logging_config import get_logger
+
+logger = get_logger("vehicle_factory")
 
 
 class Vehicle(ABC):
@@ -10,7 +15,6 @@ class Vehicle(ABC):
 
     @abstractmethod
     def start_engine(self) -> None:
-        """Start engine."""
         raise NotImplementedError
 
     def __str__(self) -> str:
@@ -20,21 +24,15 @@ class Vehicle(ABC):
 class Car(Vehicle):
     """Car."""
 
-    def __init__(self, make: str, model: str) -> None:
-        super().__init__(make, model)
-
     def start_engine(self) -> None:
-        print(f"{self}: Двигун запущено")
+        logger.info("%s: Двигун запущено", self)
 
 
 class Motorcycle(Vehicle):
     """Motorcycle."""
 
-    def __init__(self, make: str, model: str) -> None:
-        super().__init__(make, model)
-
     def start_engine(self) -> None:
-        print(f"{self}: Мотор заведено")
+        logger.info("%s: Мотор заведено", self)
 
 
 class VehicleFactory(ABC):
@@ -52,24 +50,26 @@ class VehicleFactory(ABC):
 class _RegionAwareFactory(VehicleFactory):
     """Base regional factory."""
 
-    SPEC_SUFFIX = ""
+    SPEC_SUFFIX: str = ""
 
     def _with_spec(self, model: str) -> str:
         return f"{model} {self.SPEC_SUFFIX}".strip()
 
     def create_car(self, make: str, model: str) -> Car:
+        logger.info("Creating car: %s %s", make, model)
         return Car(make, self._with_spec(model))
 
     def create_motorcycle(self, make: str, model: str) -> Motorcycle:
+        logger.info("Creating motorcycle: %s %s", make, model)
         return Motorcycle(make, self._with_spec(model))
 
 
 class USVehicleFactory(_RegionAwareFactory):
-    SPEC_SUFFIX = "(US Spec)"
+    SPEC_SUFFIX: Final[str] = "(US Spec)"
 
 
 class EUVehicleFactory(_RegionAwareFactory):
-    SPEC_SUFFIX = "(EU Spec)"
+    SPEC_SUFFIX: Final[str] = "(EU Spec)"
 
 
 def main() -> None:

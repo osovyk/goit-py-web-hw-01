@@ -1,4 +1,9 @@
 from abc import ABC, abstractmethod
+from typing import Optional
+
+from src.logging_config import get_logger
+
+logger = get_logger("library_manager")
 
 
 class Book:
@@ -29,7 +34,7 @@ class LibraryInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def find_by_title(self, title: str) -> Book | None:
+    def find_by_title(self, title: str) -> Optional[Book]:
         raise NotImplementedError
 
 
@@ -41,20 +46,24 @@ class InMemoryLibrary(LibraryInterface):
 
     def add_book(self, title: str, author: str, year: str) -> None:
         if self.find_by_title(title):
+            logger.info("Book exists: %s", title)
             return
         self._books.append(Book(title, author, year))
+        logger.info("Added: %s", title)
 
     def remove_book(self, title: str) -> bool:
         book = self.find_by_title(title)
         if not book:
+            logger.info("Not found: %s", title)
             return False
         self._books.remove(book)
+        logger.info("Removed: %s", title)
         return True
 
     def list_books(self) -> list[Book]:
         return list(self._books)
 
-    def find_by_title(self, title: str) -> Book | None:
+    def find_by_title(self, title: str) -> Optional[Book]:
         t = title.strip().lower()
         for b in self._books:
             if b.title.lower() == t:
@@ -69,19 +78,19 @@ class LoggingLibrary(LibraryInterface):
         self._inner = inner
 
     def add_book(self, title: str, author: str, year: str) -> None:
-        print(f"[LOG] add: {title}")
+        logger.info("Request add: %s", title)
         self._inner.add_book(title, author, year)
 
     def remove_book(self, title: str) -> bool:
-        print(f"[LOG] remove: {title}")
+        logger.info("Request remove: %s", title)
         return self._inner.remove_book(title)
 
     def list_books(self) -> list[Book]:
-        print("[LOG] list")
+        logger.info("Request list")
         return self._inner.list_books()
 
-    def find_by_title(self, title: str) -> Book | None:
-        print(f"[LOG] find: {title}")
+    def find_by_title(self, title: str) -> Optional[Book]:
+        logger.info("Request find: %s", title)
         return self._inner.find_by_title(title)
 
 
@@ -96,15 +105,15 @@ class LibraryManager:
 
     def remove_book(self, title: str) -> None:
         if not self.library.remove_book(title):
-            print("Book not found")
+            logger.info("Book not found: %s", title)
 
     def show_books(self) -> None:
         books = self.library.list_books()
         if not books:
-            print("No books")
+            logger.info("No books")
             return
         for book in books:
-            print(book)
+            logger.info("%s", book)
 
 
 def main() -> None:
@@ -129,7 +138,7 @@ def main() -> None:
             case "exit":
                 break
             case _:
-                print("Invalid command. Please try again.")
+                logger.info("Invalid command: %s", command)
 
 
 if __name__ == "__main__":
